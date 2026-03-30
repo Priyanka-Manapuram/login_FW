@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Login</title>
+  <!-- In <head> -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #0a0a0a;
+      --surface: #111111;
+      --border: rgba(255,255,255,0.08);
+      --accent: #e02020;
+      --accent-dim: rgba(220,30,30,0.15);
+      --text: #f5f5f5;
+      --muted: #666666;
+      --error: #ff6b6b;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'DM Mono', monospace;
+    }
+
+    body {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Left decorative panel */
+    .panel-left {
+      position: relative;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: flex-end;
+      padding: 60px;
+      overflow: hidden;
+    }
+
+    .panel-left::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(ellipse 60% 50% at 30% 20%, rgba(220,30,30,0.12) 0%, transparent 70%),
+        radial-gradient(ellipse 40% 60% at 80% 80%, rgba(180,0,0,0.08) 0%, transparent 70%);
+    }
+
+    .grid-lines {
+      position: absolute;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 60px 60px;
+    }
+
+    .logo-mark {
+      position: absolute;
+      top: 60px;
+      left: 60px;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+    }
+
+    .logo-mark span {
+      color: var(--muted);
+      font-weight: 300;
+    }
+
+    /* Big decorative number */
+    .deco-number {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(200px, 25vw, 340px);
+      font-weight: 300;
+      color: transparent;
+      -webkit-text-stroke: 1px rgba(220,30,30,0.18);
+      user-select: none;
+      line-height: 1;
+      letter-spacing: -0.05em;
+    }
+
+    .panel-left-footer {
+      position: relative;
+      z-index: 1;
+    }
+
+    .panel-left-footer p {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      color: var(--muted);
+      text-transform: uppercase;
+      line-height: 2;
+    }
+
+    .panel-left-footer strong {
+      display: block;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px;
+      font-weight: 400;
+      color: var(--text);
+      letter-spacing: 0.04em;
+      margin-top: 8px;
+    }
+
+    /* Right form panel */
+    .panel-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 60px 80px;
+      position: relative;
+    }
+
+    .panel-right::after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 300px;
+      height: 300px;
+      background: radial-gradient(ellipse, rgba(220,30,30,0.06) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .form-wrapper {
+      width: 100%;
+      max-width: 360px;
+    }
+
+    .form-header {
+      margin-bottom: 48px;
+    }
+
+    .form-header .eyebrow {
+      font-size: 10px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 16px;
+    }
+
+    .form-header h1 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 42px;
+      font-weight: 300;
+      line-height: 1.1;
+      letter-spacing: 0.02em;
+      color: var(--text);
+    }
+
+    .form-header h1 em {
+      font-style: italic;
+      color: var(--accent);
+    }
+
+    .field {
+      margin-bottom: 24px;
+    }
+
+    .field label {
+      display: block;
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 10px;
+      transition: color 0.2s;
+    }
+
+    .field:focus-within label {
+      color: var(--accent);
+    }
+
+    .input-wrap {
+      position: relative;
+    }
+
+    .input-wrap input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 12px 0;
+      font-family: 'DM Mono', monospace;
+      font-size: 15px;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.3s;
+      letter-spacing: 0.04em;
+    }
+
+    .input-wrap input::placeholder { color: #2a2a2a; }
+
+    .input-wrap::after {
+      content: '';
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      width: 0%;
+      height: 1px;
+      background: var(--accent);
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .field:focus-within .input-wrap::after { width: 100%; }
+
+    .toggle-password {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px;
+      transition: color 0.2s;
+    }
+    .toggle-password:hover { color: var(--accent); }
+
+    .field-error {
+      font-size: 10px;
+      color: var(--error);
+      margin-top: 6px;
+      letter-spacing: 0.08em;
+      min-height: 14px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .field-error.show { opacity: 1; transform: translateY(0); }
+
+    .form-options {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 36px;
+      margin-top: -4px;
+    }
+
+    .remember {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      text-transform: uppercase;
+    }
+
+    .remember input[type="checkbox"] { display: none; }
+
+    .checkbox-box {
+      width: 14px;
+      height: 14px;
+      border: 1px solid var(--border);
+      position: relative;
+      transition: border-color 0.2s;
+      flex-shrink: 0;
+    }
+
+    .remember:hover .checkbox-box { border-color: var(--accent); }
+
+    .checkbox-box::after {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      background: var(--accent);
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .remember input:checked ~ .checkbox-box::after { opacity: 1; }
+
+    .forgot {
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      text-decoration: none;
+      transition: color 0.2s;
+    }
+    .forgot:hover { color: var(--accent); }
+
+    .btn-login {
+      width: 100%;
+      padding: 16px;
+      background: transparent;
+      border: 1px solid var(--accent);
+      color: var(--accent);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.25em;
+      text-transform: uppercase;
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      transition: color 0.3s;
+      margin-bottom: 32px;
+    }
+
+    .btn-login::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: var(--accent);
+      transform: translateX(-100%);
+      transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+      z-index: 0;
+    }
+
+    .btn-login:hover::before { transform: translateX(0); }
+    .btn-login:hover { color: var(--bg); }
+
+    .btn-login span {
+      position: relative;
+      z-index: 1;
+    }
+
+    .btn-login.loading span { opacity: 0; }
+
+    .btn-login .spinner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1;
+      opacity: 0;
+      transition: opacity 0.2s;
+    }
+    .btn-login.loading .spinner { opacity: 1; }
+
+    .spinner-ring {
+      width: 18px;
+      height: 18px;
+      border: 1px solid currentColor;
+      border-top-color: transparent;
+      border-radius: 50%;
+      animation: spin 0.7s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+    .divider::before, .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .divider span {
+      font-size: 10px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .btn-oauth {
+      width: 100%;
+      padding: 13px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: border-color 0.2s, color 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .btn-oauth:hover { border-color: var(--text); color: var(--text); }
+
+    .sign-up {
+      text-align: center;
+      margin-top: 32px;
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .sign-up a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-left: 6px;
+    }
+    .sign-up a:hover { text-decoration: underline; }
+
+    /* Animations */
+    .form-wrapper > * {
+      opacity: 0;
+      transform: translateY(20px);
+      animation: fadeUp 0.6s forwards;
+    }
+    .form-header { animation-delay: 0.1s; }
+    .field:nth-child(1) { animation-delay: 0.2s; }
+    .field:nth-child(2) { animation-delay: 0.3s; }
+    .form-options { animation-delay: 0.35s; }
+    .btn-login { animation-delay: 0.4s; }
+    .divider { animation-delay: 0.45s; }
+    .btn-oauth:nth-of-type(1) { animation-delay: 0.5s; }
+    .sign-up { animation-delay: 0.55s; }
+
+    @keyframes fadeUp {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .panel-left > * {
+      opacity: 0;
+      animation: fadeUp 0.8s forwards;
+    }
+    .grid-lines { animation-delay: 0s; }
+    .logo-mark { animation-delay: 0.15s; }
+    .deco-number { animation-delay: 0.05s; }
+    .panel-left-footer { animation-delay: 0.3s; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 14px 24px;
+      font-size: 12px;
+      letter-spacing: 0.1em;
+      color: var(--text);
+      opacity: 0;
+      transition: opacity 0.3s, transform 0.3s;
+      pointer-events: none;
+      white-space: nowrap;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--accent); color: var(--accent); }
+    .toast.fail { border-color: var(--error); color: var(--error); }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      body { grid-template-columns: 1fr; }
+      .panel-left { display: none; }
+      .panel-right { padding: 48px 32px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Left Panel -->
+  <div class="panel-left">
+    <div class="grid-lines"></div>
+    <div class="logo-mark">FOUNDERS<span>WAY</span></div>
+    <div class="deco-number">01</div>
+    <div class="panel-left-footer">
+      <p>Secure access portal</p>
+      <strong>Welcome back.</strong>
+    </div>
+  </div>
+
+  <!-- Right Form Panel -->
+  <div class="panel-right">
+    <div class="form-wrapper">
+
+      <div class="form-header">
+        <p class="eyebrow">— Sign in to continue</p>
+        <h1>Enter your<br><em>credentials</em></h1>
+      </div>
+
+      <form id="loginForm" novalidate>
+
+        <div class="field">
+          <label for="email">Email address</label>
+          <div class="input-wrap">
+            <input type="email" id="email" placeholder="you@example.com" autocomplete="email" />
+          </div>
+          <div class="field-error" id="emailError"></div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" />
+            <button type="button" class="toggle-password" id="togglePwd" aria-label="Show password">show</button>
+          </div>
+          <div class="field-error" id="passwordError"></div>
+        </div>
+
+        <div class="form-options">
+          <label class="remember">
+            <input type="checkbox" id="remember" />
+            <div class="checkbox-box"></div>
+            Remember me
+          </label>
+          <a href="#" class="forgot">Forgot?</a>
+        </div>
+
+        <button type="submit" class="btn-login" id="loginBtn">
+          <span>Sign In</span>
+          <div class="spinner"><div class="spinner-ring"></div></div>
+        </button>
+
+        <div class="divider"><span>or</span></div>
+
+        <div id="g_id_onload"
+  data-client_id="9081017785-gg7ss44rhkphhofcghh1njh9to4vml65.apps.googleusercontent.com"
+  data-callback="handleGoogleLogin"
+  data-auto_prompt="false">
+</div>
+<div class="g_id_signin"
+  data-type="standard"
+  data-shape="rectangular"
+  data-theme="filled_black"
+  data-text="signin_with"
+  data-size="large"
+  data-logo_alignment="left"
+  data-width="360">
+</div>
+
+        <p class="sign-up">Don't have an account?<a href="#">Create one</a></p>
+      </form>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const form = document.getElementById('loginForm');
+    const emailEl = document.getElementById('email');
+    const passwordEl = document.getElementById('password');
+    const emailError = document.getElementById('emailError');
+    const passwordError = document.getElementById('passwordError');
+    const loginBtn = document.getElementById('loginBtn');
+    const togglePwd = document.getElementById('togglePwd');
+    const toast = document.getElementById('toast');
+    const googleBtn = document.getElementById('googleBtn');
+
+    // Toggle password visibility
+    let pwdVisible = false;
+    togglePwd.addEventListener('click', () => {
+      pwdVisible = !pwdVisible;
+      passwordEl.type = pwdVisible ? 'text' : 'password';
+      togglePwd.textContent = pwdVisible ? 'hide' : 'show';
+    });
+
+    function showError(el, msg) {
+      el.textContent = msg;
+      el.classList.add('show');
+    }
+    function clearError(el) {
+      el.textContent = '';
+      el.classList.remove('show');
+    }
+
+    function showToast(msg, type = '') {
+      toast.textContent = msg;
+      toast.className = 'toast show ' + type;
+      setTimeout(() => toast.className = 'toast', 3000);
+    }
+
+    function validate() {
+      let valid = true;
+      clearError(emailError);
+      clearError(passwordError);
+
+      const email = emailEl.value.trim();
+      const password = passwordEl.value;
+
+      if (!email) {
+        showError(emailError, 'Email is required');
+        valid = false;
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        showError(emailError, 'Enter a valid email address');
+        valid = false;
+      }
+
+      if (!password) {
+        showError(passwordError, 'Password is required');
+        valid = false;
+      } else if (password.length < 6) {
+        showError(passwordError, 'Min. 6 characters');
+        valid = false;
+      }
+
+      return valid;
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!validate()) return;
+
+      loginBtn.classList.add('loading');
+      loginBtn.disabled = true;
+
+      // Simulate network call
+      await new Promise(r => setTimeout(r, 1800));
+
+      loginBtn.classList.remove('loading');
+      loginBtn.disabled = false;
+
+      // Demo: treat any input as success
+      showToast('Signed in successfully', 'success');
+    });
+    function handleGoogleLogin(response) {
+  console.log("Google response:", response);
+
+  // Decode JWT token
+  const data = parseJwt(response.credential);
+
+  // Store user in session
+  const user = {
+    name: data.name,
+    email: data.email,
+    picture: data.picture,
+    given_name: data.given_name,
+    provider: "Google",
+    token: response.credential,
+    loginTime: new Date().toISOString()
+  };
+
+  sessionStorage.setItem("archos_user", JSON.stringify(user));
+
+  // Redirect to dashboard
+  window.location.href = "dashboard.html";
+}
+
+// Helper function to decode JWT
+function parseJwt(token) {
+  const base64Url = token.split('.')[1];
+  const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+  const jsonPayload = decodeURIComponent(atob(base64).split('').map(function(c) {
+    return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+  }).join(''));
+
+  return JSON.parse(jsonPayload);
+}
+
+    // Clear errors on input
+    emailEl.addEventListener('input', () => clearError(emailError));
+    passwordEl.addEventListener('input', () => clearError(passwordError));
+    
+  </script>
+
+</body>
+</html>

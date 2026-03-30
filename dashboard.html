@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Dashboard — ArchOS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0a0a0a; --surface: #111111; --surface2: #161616;
+      --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.04);
+      --accent: #e02020; --accent-dim: rgba(220,30,30,0.12);
+      --text: #f5f5f5; --muted: #555555; --muted2: #888888;
+      --success: #4caf78;
+    }
+
+    html, body { min-height: 100vh; background: var(--bg); color: var(--text); font-family: 'DM Mono', monospace; }
+
+    /* ── Sidebar ─────────────────────────────────────────────── */
+    .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      padding: 0;
+      position: sticky; top: 0; height: 100vh;
+    }
+
+    .sidebar-logo {
+      padding: 32px 28px 28px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 22px; font-weight: 600;
+      letter-spacing: 0.08em; color: var(--accent);
+    }
+    .sidebar-logo span { color: var(--muted2); font-weight: 300; }
+
+    .sidebar-nav { flex: 1; padding: 20px 0; }
+
+    .nav-label {
+      font-size: 9px; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--muted);
+      padding: 8px 28px; margin-bottom: 4px;
+    }
+
+    .nav-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 28px;
+      font-size: 11px; letter-spacing: 0.1em;
+      text-transform: uppercase; color: var(--muted2);
+      cursor: pointer; transition: all 0.2s;
+      border-left: 2px solid transparent;
+      text-decoration: none;
+    }
+    .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+    .nav-item.active { color: var(--accent); border-left-color: var(--accent); background: var(--accent-dim); }
+
+    .nav-item svg { opacity: 0.6; flex-shrink: 0; }
+    .nav-item.active svg, .nav-item:hover svg { opacity: 1; }
+
+    .sidebar-footer {
+      padding: 20px 28px;
+      border-top: 1px solid var(--border);
+    }
+
+    .btn-signout {
+      width: 100%; padding: 11px;
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted2);
+      font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 0.2em;
+      text-transform: uppercase; cursor: pointer;
+      transition: all 0.2s;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-signout:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* ── Main Content ─────────────────────────────────────────── */
+    .main { overflow-y: auto; }
+
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 40px;
+      border-bottom: 1px solid var(--border);
+      position: sticky; top: 0;
+      background: var(--bg);
+      z-index: 10;
+    }
+
+    .topbar-left { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted2); }
+    .topbar-left span { color: var(--accent); }
+
+    .topbar-right { display: flex; align-items: center; gap: 16px; }
+
+    .verified-badge {
+      display: flex; align-items: center; gap: 6px;
+      background: rgba(76,175,120,0.1);
+      border: 1px solid rgba(76,175,120,0.25);
+      padding: 6px 12px;
+      font-size: 10px; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--success);
+    }
+
+    .topbar-avatar {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      object-fit: cover;
+      display: block;
+    }
+    .topbar-avatar-placeholder {
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--accent);
+      background: var(--accent-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px; color: var(--accent);
+      font-family: 'Cormorant Garamond', serif;
+      font-weight: 600;
+    }
+
+    .content { padding: 40px; }
+
+    /* ── Profile Hero Card ───────────────────────────────────── */
+    .profile-hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 48px;
+      margin-bottom: 32px;
+      position: relative;
+      overflow: hidden;
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp 0.5s 0.1s forwards;
+    }
+
+    .profile-hero::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, var(--accent) 0%, transparent 100%);
+    }
+
+    .profile-hero::after {
+      content: '';
+      position: absolute; top: -60px; right: -60px;
+      width: 200px; height: 200px;
+      background: radial-gradient(ellipse, rgba(220,30,30,0.08) 0%, transparent 70%);
+      pointer-events: none;
+    }
+
+    .profile-top {
+      display: flex; align-items: center; gap: 32px;
+      margin-bottom: 40px;
+    }
+
+    .profile-avatar-wrap { position: relative; }
+
+    .profile-avatar {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      object-fit: cover;
+      display: block;
+    }
+
+    .profile-avatar-placeholder {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      border: 3px solid var(--accent);
+      background: var(--accent-dim);
+      display: flex; align-items: center; justify-content: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 40px; font-weight: 400;
+      color: var(--accent);
+    }
+
+    .online-dot {
+      position: absolute; bottom: 4px; right: 4px;
+      width: 14px; height: 14px;
+      border-radius: 50%;
+      background: var(--success);
+      border: 2px solid var(--surface);
+    }
+
+    .profile-info h2 {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 36px; font-weight: 300;
+      letter-spacing: 0.02em; color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    .profile-info .email-line {
+      font-size: 12px; letter-spacing: 0.08em;
+      color: var(--muted2); margin-bottom: 12px;
+    }
+
+    .provider-tag {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--accent-dim);
+      border: 1px solid rgba(220,30,30,0.2);
+      padding: 5px 12px;
+      font-size: 10px; letter-spacing: 0.15em;
+      text-transform: uppercase; color: var(--accent);
+    }
+
+    /* Info grid */
+    .info-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr);
+      gap: 1px;
+      background: var(--border);
+      border: 1px solid var(--border);
+    }
+
+    .info-cell {
+      background: var(--surface2);
+      padding: 20px 24px;
+    }
+
+    .info-cell .label {
+      font-size: 9px; letter-spacing: 0.25em;
+      text-transform: uppercase; color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .info-cell .value {
+      font-size: 12px; letter-spacing: 0.05em;
+      color: var(--text);
+    }
+
+    .info-cell .value.accent { color: var(--accent); }
+    .info-cell .value.success { color: var(--success); }
+
+    /* ── Stats row ───────────────────────────────────────────── */
+    .stats-row {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 16px; margin-bottom: 32px;
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp 0.5s 0.25s forwards;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 24px;
+      position: relative; overflow: hidden;
+    }
+
+    .stat-card::after {
+      content: '';
+      position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+      background: var(--accent);
+      transform: scaleX(0);
+      transition: transform 0.3s;
+      transform-origin: left;
+    }
+    .stat-card:hover::after { transform: scaleX(1); }
+
+    .stat-label { font-size: 9px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--muted); margin-bottom: 12px; }
+    .stat-value { font-family: 'Cormorant Garamond', serif; font-size: 36px; font-weight: 300; color: var(--text); line-height: 1; }
+    .stat-sub { font-size: 10px; letter-spacing: 0.1em; color: var(--muted2); margin-top: 8px; }
+
+    /* ── Token card ──────────────────────────────────────────── */
+    .token-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 32px;
+      opacity: 0; transform: translateY(20px);
+      animation: fadeUp 0.5s 0.4s forwards;
+    }
+
+    .card-header {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 20px;
+    }
+
+    .card-title { font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--muted2); }
+
+    .copy-btn {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted2); font-family: 'DM Mono', monospace;
+      font-size: 10px; letter-spacing: 0.15em;
+      text-transform: uppercase; padding: 6px 14px;
+      cursor: pointer; transition: all 0.2s;
+    }
+    .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    .token-display {
+      background: #0d0d0d;
+      border: 1px solid var(--border2);
+      padding: 16px;
+      font-size: 11px; letter-spacing: 0.04em;
+      color: var(--muted2);
+      word-break: break-all;
+      line-height: 1.8;
+      font-family: 'DM Mono', monospace;
+      max-height: 80px; overflow: hidden;
+      position: relative;
+    }
+
+    .token-display::after {
+      content: '';
+      position: absolute; bottom: 0; left: 0; right: 0; height: 30px;
+      background: linear-gradient(transparent, #0d0d0d);
+    }
+
+    @keyframes fadeUp { to { opacity: 1; transform: translateY(0); } }
+
+    /* Toast */
+    .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--surface); border: 1px solid var(--border); padding: 12px 24px; font-size: 11px; letter-spacing: 0.1em; color: var(--text); opacity: 0; transition: opacity 0.3s, transform 0.3s; pointer-events: none; white-space: nowrap; z-index: 999; }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { border-color: var(--success); color: var(--success); }
+    .toast.copied { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 900px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .stats-row { grid-template-columns: 1fr 1fr; }
+      .info-grid { grid-template-columns: 1fr; }
+      .content { padding: 24px; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">ARCH<span>OS</span></div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">Main</div>
+      <a class="nav-item active" href="#">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a class="nav-item" href="#">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        Profile
+      </a>
+      <a class="nav-item" href="#">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Security
+      </a>
+      <div class="nav-label" style="margin-top:16px;">Settings</div>
+      <a class="nav-item" href="#">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Preferences
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-signout" onclick="signOut()">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        Sign Out
+      </button>
+    </div>
+  </aside>
+
+  <!-- Main -->
+  <main class="main">
+
+    <div class="topbar">
+      <div class="topbar-left">
+        ArchOS / <span>Dashboard</span>
+      </div>
+      <div class="topbar-right">
+        <div class="verified-badge">
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+          Authenticated
+        </div>
+        <div id="topbarAvatarWrap"></div>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- Profile Hero -->
+      <div class="profile-hero">
+        <div class="profile-top">
+          <div class="profile-avatar-wrap">
+            <div id="heroAvatarWrap"></div>
+            <div class="online-dot"></div>
+          </div>
+          <div class="profile-info">
+            <h2 id="userName">Loading...</h2>
+            <div class="email-line" id="userEmail">—</div>
+            <div class="provider-tag" id="providerTag">
+              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+              <span id="providerText">—</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-grid">
+          <div class="info-cell">
+            <div class="label">Full Name</div>
+            <div class="value" id="infoName">—</div>
+          </div>
+          <div class="info-cell">
+            <div class="label">Email Address</div>
+            <div class="value accent" id="infoEmail">—</div>
+          </div>
+          <div class="info-cell">
+            <div class="label">Auth Provider</div>
+            <div class="value" id="infoProvider">—</div>
+          </div>
+          <div class="info-cell">
+            <div class="label">Login Time</div>
+            <div class="value" id="infoTime">—</div>
+          </div>
+          <div class="info-cell">
+            <div class="label">Session Status</div>
+            <div class="value success">● Active</div>
+          </div>
+          <div class="info-cell">
+            <div class="label">Account Type</div>
+            <div class="value">Standard User</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="stats-row">
+        <div class="stat-card">
+          <div class="stat-label">Sessions Today</div>
+          <div class="stat-value">1</div>
+          <div class="stat-sub">Active right now</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Auth Method</div>
+          <div class="stat-value" style="font-size:22px;margin-top:4px;" id="statProvider">—</div>
+          <div class="stat-sub">OAuth 2.0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Token Valid</div>
+          <div class="stat-value" style="color: var(--success)">✓</div>
+          <div class="stat-sub">Verified by Google</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Access Level</div>
+          <div class="stat-value" style="font-size:22px;margin-top:4px;">READ</div>
+          <div class="stat-sub">Profile scope</div>
+        </div>
+      </div>
+
+      <!-- Token card (only for Google) -->
+      <div class="token-card" id="tokenCard">
+        <div class="card-header">
+          <div class="card-title">Google ID Token (JWT)</div>
+          <button class="copy-btn" onclick="copyToken()">Copy Token</button>
+        </div>
+        <div class="token-display" id="tokenDisplay">—</div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── Load user from session ─────────────────────────────────────────────
+  const raw = sessionStorage.getItem('archos_user');
+  if (!raw) {
+    // Not logged in — redirect back
+    window.location.href = 'login.html';
+  }
+
+  const user = JSON.parse(raw);
+
+  // ── Populate profile ───────────────────────────────────────────────────
+  document.getElementById('userName').textContent    = user.name || 'Unknown User';
+  document.getElementById('userEmail').textContent   = user.email || '—';
+  document.getElementById('providerText').textContent = user.provider || '—';
+  document.getElementById('infoName').textContent    = user.name || '—';
+  document.getElementById('infoEmail').textContent   = user.email || '—';
+  document.getElementById('infoProvider').textContent = user.provider || '—';
+  document.getElementById('statProvider').textContent = user.provider === 'Google' ? 'Google' : 'Email';
+
+  // Format login time
+  if (user.loginTime) {
+    const d = new Date(user.loginTime);
+    document.getElementById('infoTime').textContent =
+      d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + ' · ' +
+      d.toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  // Avatar helper
+  function makeAvatar(size, id) {
+    const wrap = document.getElementById(id);
+    if (user.picture) {
+      const img = document.createElement('img');
+      img.src = user.picture;
+      img.style.cssText = `width:${size}px;height:${size}px;border-radius:50%;border:${size > 60 ? 3 : 2}px solid #e02020;object-fit:cover;display:block;`;
+      img.onerror = () => { wrap.innerHTML = makePlaceholderHTML(size); };
+      wrap.appendChild(img);
+    } else {
+      wrap.innerHTML = makePlaceholderHTML(size);
+    }
+  }
+
+  function makePlaceholderHTML(size) {
+    const letter = (user.given_name || user.name || '?')[0].toUpperCase();
+    return `<div style="width:${size}px;height:${size}px;border-radius:50%;border:${size > 60 ? 3 : 2}px solid #e02020;background:rgba(220,30,30,0.12);display:flex;align-items:center;justify-content:center;font-family:'Cormorant Garamond',serif;font-size:${Math.round(size * 0.42)}px;color:#e02020;font-weight:400;">${letter}</div>`;
+  }
+
+  makeAvatar(96, 'heroAvatarWrap');
+  makeAvatar(36, 'topbarAvatarWrap');
+
+  // Token display
+  if (user.token) {
+    document.getElementById('tokenDisplay').textContent = user.token;
+  } else {
+    document.getElementById('tokenCard').style.display = 'none';
+  }
+
+  // ── Copy token ─────────────────────────────────────────────────────────
+  function copyToken() {
+    if (user.token) {
+      navigator.clipboard.writeText(user.token).then(() => showToast('Token copied!', 'copied'));
+    }
+  }
+
+  // ── Sign out ───────────────────────────────────────────────────────────
+  function signOut() {
+    sessionStorage.removeItem('archos_user');
+    showToast('Signed out successfully', 'success');
+    setTimeout(() => { window.location.href = 'login.html'; }, 800);
+  }
+
+  // ── Toast ──────────────────────────────────────────────────────────────
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 2800);
+  }
+</script>
+</body>
+</html>
